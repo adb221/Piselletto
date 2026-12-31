@@ -1,0 +1,16 @@
+namespace build_profile
+
+priv fn mac_arm64_args() -> str {
+    "target_os = \"mac\"\ntarget_cpu = \"arm64\"\nis_debug = false\nis_component_build = false\nsymbol_level = 0\n"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(mac_arm64_args())?
+}
+
+test "standalone macOS arm64 build" {
+    let args = mac_arm64_args().lines()
+    assert args.contains("target_os = \"mac\"")
+    assert args.contains("target_cpu = \"arm64\"")
+    assert args.contains("is_component_build = false")
+}

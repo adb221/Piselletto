@@ -1,0 +1,71 @@
+name: Piselletto macOS arm64
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Piselletto
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: chromium/src
+          persist-credentials: false
+
+      - name: Generate GN profile with Blood
+        working-directory: chromium/src/piselletto/build/profile
+        run: |
+          test "$(uname -m)" = arm64
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/c3b7430d145ebedb7248e0b92a86780d14c8c211/tools/install/install.sh -o "$RUNNER_TEMP/install-blood.sh"
+          sh "$RUNNER_TEMP/install-blood.sh" --version 0.0.28
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood test
+          blood check
+          blood lint
+          blood build -o "$RUNNER_TEMP/build_profile"
+          "$RUNNER_TEMP/build_profile" > "$RUNNER_TEMP/args.gn"
+
+      - name: Sync Chromium dependencies
+        working-directory: chromium
+        env:
+          DEPOT_TOOLS_UPDATE: '0'
+          DEPOT_TOOLS_REV: 5155865cca5e79641f6f1c731279a428e2aa1b63
+        run: |
+          depot="$RUNNER_TEMP/depot_tools"
+          git init "$depot"
+          git -C "$depot" fetch --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$DEPOT_TOOLS_REV"
+          git -C "$depot" checkout --detach FETCH_HEAD
+          export PATH="$depot:$PATH"
+          "$depot/ensure_bootstrap"
+          gclient config --name src --unmanaged "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          gclient sync --no-history --revision "src@$GITHUB_SHA"
+          test "$(git -C src rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "$depot" >> "$GITHUB_PATH"
+
+      - name: Compile Piselletto
+        working-directory: chromium/src
+        env:
+          DEPOT_TOOLS_UPDATE: '0'
+        run: |
+          mkdir -p out/Piselletto
+          cp "$RUNNER_TEMP/args.gn" out/Piselletto/args.gn
+          gn gen out/Piselletto --fail-on-unused-args
+          autoninja -C out/Piselletto chrome
+
+      - name: Sign, test and package bundle
+        working-directory: chromium/src
+        run: |
+          app=out/Piselletto/Piselletto.app
+          codesign --force --deep --sign - --preserve-metadata=entitlements "$app"
+          codesign --verify --deep --strict "$app"
+          python3 piselletto/build/smoke.py "$app/Contents/MacOS/Piselletto"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Piselletto.zip"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Piselletto-mac-arm64
+          path: ${{ runner.temp }}/Piselletto.zip
+          if-no-files-found: error
+          retention-days: 7
