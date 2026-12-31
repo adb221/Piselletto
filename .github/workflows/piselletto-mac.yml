@@ -8,6 +8,15 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 360
     steps:
+      - name: Select Xcode 26.3 for Chromium
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          sdk=$(xcrun --sdk macosx --show-sdk-path)
+          for module in DarwinFoundation1 DarwinFoundation2 DarwinFoundation3; do
+            test -r "$sdk/usr/include/$module.modulemap"
+          done
+
       - name: Checkout Piselletto
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
