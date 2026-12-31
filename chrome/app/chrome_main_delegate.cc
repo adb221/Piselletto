@@ -1246,6 +1246,13 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
 
 #if !defined(BUILDING_CHROME_RENDERER)
   const bool is_browser = !command_line.HasSwitch(switches::kProcessType);
+#if BUILDFLAG(IS_MAC)
+  if (is_browser) {
+    auto* startup = base::CommandLine::ForCurrentProcess();
+    startup->AppendSwitch(switches::kNoFirstRun);
+    startup->AppendSwitch(switches::kNoDefaultBrowserCheck);
+  }
+#endif
 #if BUILDFLAG(IS_WIN)
   if (is_browser) {
     CHECK(!command_line.HasSwitch(switches::kChildModuleVersion));

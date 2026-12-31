@@ -30,6 +30,8 @@
 
 namespace prefs {
 
+inline constexpr char kPisellettoGoogleDraft[] = "piselletto.google_search_draft";
+
 // *************** PROFILE PREFS ***************
 // These are attached to the user profile
 

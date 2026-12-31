@@ -203,6 +203,8 @@ source_set("impl") {
     "toolbar_icon_container_view.cc",
     "toolbar_ink_drop_util.cc",
     "toolbar_view.cc",
+    "piselletto_search_field.cc",
+    "piselletto_search_field.h",
     "webui_app_menu_control.cc",
     "webui_avatar_toolbar_button.cc",
     "webui_back_forward_control.cc",
@@ -229,6 +231,7 @@ source_set("impl") {
 
   deps = [
     ":toolbar",
+    "//net",
     "//base:i18n",
     "//build:branding_buildflags",
     "//cc/paint",

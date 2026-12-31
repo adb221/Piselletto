@@ -104,6 +104,7 @@
 #include "chrome/browser/ui/views/toolbar/home_button.h"
 #include "chrome/browser/ui/views/toolbar/overflow_menu.h"
 #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
+#include "chrome/browser/ui/views/toolbar/piselletto_search_field.h"
 #include "chrome/browser/ui/views/toolbar/reload_button.h"
 #include "chrome/browser/ui/views/toolbar/split_tabs_button.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_button.h"
@@ -476,6 +477,8 @@ void ToolbarView::Init() {
   } else {
     location_bar_ = toolbar_webview_->GetLocationBar();
   }
+
+  AddChildView(CreatePisellettoSearchField(browser_));
 
   bool is_glic_left_of_profile =
       features::kGlicToolbarButtonLocationParam.Get() ==
